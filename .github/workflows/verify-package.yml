@@ -27,11 +27,11 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile($NativeScript,[ref]$NativeTokens,[ref]$NativeErrors) | Out-Null
           if ($NativeErrors.Count) { throw ($NativeErrors | Out-String) }
           $InvalidInput = @{url='http://invalid.example';method='GET';headers=@{'X-API-KEY'='FAKE-CI-PRIVATE'};timeoutMs=1000} | ConvertTo-Json -Compress
-          $InvalidOutput = $InvalidInput | & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $NativeScript
+          $InvalidOutput = $InvalidInput | & powershell.exe -NoLogo -NoProfile -NonInteractive -InputFormat Text -OutputFormat Text -ExecutionPolicy Bypass -File $NativeScript
           $InvalidReply = $InvalidOutput | ConvertFrom-Json
-          if ($InvalidReply.errorCode -ne 'INVALID_ADDRESS' -or ($InvalidOutput -join '') -match 'FAKE-CI-PRIVATE') { throw 'Native request input/error privacy regression' }
+          if ($InvalidReply.errorCode -ne 'INVALID_ADDRESS' -or ($InvalidOutput -join '') -match 'FAKE-CI-PRIVATE') { throw ('Native request input/error privacy regression: ' + $InvalidOutput) }
           $PublicInput = @{url='https://api.lumean.app/api/public/templates?type=tts';method='GET';headers=@{};timeoutMs=15000;body=$null;direct=$false} | ConvertTo-Json -Compress
-          $PublicOutput = $PublicInput | & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $NativeScript
+          $PublicOutput = $PublicInput | & powershell.exe -NoLogo -NoProfile -NonInteractive -InputFormat Text -OutputFormat Text -ExecutionPolicy Bypass -File $NativeScript
           $PublicReply = $PublicOutput | ConvertFrom-Json
           if ($PublicReply.status -notin @(401,403,429)) { throw ('Native Lumean public GET did not return an authentication/rate response: ' + $PublicOutput) }
           Write-Host ('Lumean Windows HTTPS public GET: HTTP ' + $PublicReply.status + '; no key and no generation')
