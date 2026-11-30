@@ -1,7 +1,7 @@
 name: Verify Video Flow Windows package
 on:
   push:
-    branches: ['downloads/video-flow-0.6.8']
+    branches: ['downloads/video-flow-0.6.9']
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $Root = Join-Path $env:RUNNER_TEMP ('Video Flow ' + [char]0x442 + [char]0x435 + [char]0x441 + [char]0x442)
-          Expand-Archive -LiteralPath 'VideoFlow-0.6.8-Windows-x64.zip' -DestinationPath $Root
+          Expand-Archive -LiteralPath 'VideoFlow-0.6.9-Windows-x64.zip' -DestinationPath $Root
           $App = Join-Path $Root 'app'
           $Tokens = $null; $ParseErrors = $null
           $Ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $App 'windows\Manage.ps1'),[ref]$Tokens,[ref]$ParseErrors)
@@ -44,7 +44,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PackageRoot = Join-Path $env:RUNNER_TEMP ('Video Flow ' + [char]0x442 + [char]0x435 + [char]0x441 + [char]0x442)
-          Expand-Archive -LiteralPath 'VideoFlow-0.6.8-Windows-x64.zip' -DestinationPath $PackageRoot
+          Expand-Archive -LiteralPath 'VideoFlow-0.6.9-Windows-x64.zip' -DestinationPath $PackageRoot
           $Script = Join-Path $PackageRoot 'app\windows\Manage.ps1'
           $Tokens = $null; $ParseErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($Script,[ref]$Tokens,[ref]$ParseErrors) | Out-Null
@@ -61,7 +61,7 @@ jobs:
           if (!$DecodedCommand.Contains($PackageRoot) -or $ShortcutValues[2] -ne $PackageRoot) { throw 'Unicode shortcut not created correctly' }
           try {
             $HealthReply = Invoke-RestMethod 'http://127.0.0.1:8787/api/health'
-            if (!$HealthReply.frontend.ready -or $HealthReply.version -ne '0.6.8') { throw 'Wrong frontend' }
+            if (!$HealthReply.frontend.ready -or $HealthReply.version -ne '0.6.9') { throw 'Wrong frontend' }
             $PackagePage = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:8787/'
             if ($PackagePage.StatusCode -ne 200 -or $PackagePage.Content -notmatch '<div id="root"') { throw 'No homepage' }
             & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Script -Action Start -NoBrowser
@@ -98,10 +98,10 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.8-Windows-x64.zip'
+          $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.9-Windows-x64.zip'
           $BaselineArchive = Join-Path $env:RUNNER_TEMP 'baseline.zip'
-          Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/895e2389c17e334f2e9b67e6d4449d779bd87e99/VideoFlow-0.6.7-Windows-x64.zip' -OutFile $BaselineArchive
-          if ((Get-FileHash $BaselineArchive -Algorithm SHA256).Hash.ToLower() -ne 'f3c4c177938e4b737a0dcf655320bc3efb482e2f6d027b6443064f531a4fb94c') { throw 'Baseline checksum mismatch' }
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/a7cb274cd4dd4817baedfa07dbdd9b0da489fc6a/VideoFlow-0.6.8-Windows-x64.zip' -OutFile $BaselineArchive
+          if ((Get-FileHash $BaselineArchive -Algorithm SHA256).Hash.ToLower() -ne '237fba72f582ebf36bbdabfc77284cd5bdbedea8fd90b6df55d84bd6fdb31bcd') { throw 'Baseline checksum mismatch' }
           $PackageRoot = Join-Path $env:RUNNER_TEMP 'Video Flow upgrade'
           Expand-Archive -LiteralPath $BaselineArchive -DestinationPath $PackageRoot
           $Script = Join-Path $PackageRoot 'app\windows\Manage.ps1'
@@ -110,7 +110,7 @@ jobs:
           function State { Invoke-RestMethod 'http://127.0.0.1:8787/api/state' }
           function Assert-Preserved {
             $HealthReply = Invoke-RestMethod 'http://127.0.0.1:8787/api/health'
-            if ($HealthReply.version -ne '0.6.8' -or !$HealthReply.frontend.ready) { throw 'Not running candidate' }
+            if ($HealthReply.version -ne '0.6.9' -or !$HealthReply.frontend.ready) { throw 'Not running candidate' }
             $ProjectReply = Invoke-RestMethod ('http://127.0.0.1:8787/api/projects/' + $ProjectId)
             if ($ProjectReply.title -ne 'Audit preserved project') { throw 'Project lost' }
             if ((Get-FileHash $ConfigFile -Algorithm SHA256).Hash -ne $ConfigHash) { throw 'Config changed' }
