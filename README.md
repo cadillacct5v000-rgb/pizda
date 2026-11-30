@@ -1,11 +1,17 @@
-# Video Flow 0.6.9 for Windows
+# Video Flow 0.6.10 for Windows
 
-The first new image prepares a concrete English storyboard through the explicitly selected GPT provider. The complete script provides the shared era, people, settings and props; each shot has a self-contained still prompt and a separate physical-action prompt for image-to-video. Responses and native IDs are saved for continuation. Invalid, stale or incomplete responses do not launch images. Preparation is separately billed and disclosed before starting; no automatic provider or model substitution.
+Explicit provider selection for each stage:
+- Text editing, translation and storyboard: Sonnet through Elysium, Gemini directly through Google AI Studio, or GPT through fal.ai.
+- Images/video: fal.ai, Elysium or direct Google. Lumean remains voiceover.
 
-Only one first image is generated until it has been checked against its narration. Image review is separate from plan approval and bound to the exact asset, prompt, narration and continuity. New paid animation requires review of its source picture. Existing media and audio are retained during preparation; replacing a wrong existing image requires an explicit new paid take. This is prompt preparation plus human review, not automated visual fact checking. Generators may still make mistakes, especially with maps, mechanisms and identity.
+Elysium uses its native media catalog, synchronous images/generations, asynchronous videos IDs and Sonnet chat/completions. Source images for Elysium are temporarily uploaded to Uguu for three hours and verified byte-for-byte, with a pre-submit disclosure. Credentials are never sent to Uguu or result CDNs.
 
-Optional Elysium connection: separate local key, GET /models connection check, explicit text-provider and real GPT model selection. Script editing, translation and storyboard preparation can use Elysium /chat/completions. Images/video remain on fal.ai and voices on Lumean. Elysium responses are persisted locally; unknown paid POST outcomes are not replayed or sent to fal. Synchronous response deadline: 300 seconds.
+Direct Google uses x-goog-api-key, generateContent for text/images, and Gemini Omni Flash Interactions API for video with saved background job IDs. Source images/references go inline directly to Google, without other providers or public image hosts. The current REST steps.model_output response is decoded. Retired Veo 3.1 Preview is not offered (Google shutdown: 2026-10-22).
 
-After current tasks finish, run Apply Update.bat in the installed application and select this ZIP. Data/config and saved operation IDs are retained. For a fresh install extract and run Install Video AI Auto.bat.
+Native model IDs are selected from catalogs. Sonnet/Gemini aliases resolve against the catalog and the resolved text model is pinned for the rest of a batch operation. Paid POSTs are not automatically replayed on unknown outcomes. Complete image responses and video IDs persist for recovery. No provider/model fallback is performed.
 
-Validation: 122 automated tests, lint, TypeScript/Vite and the browser workflow including automatic preparation, first-image review, fresh pending edit flushing, Elysium catalog/provider selection, recovery and local imports. GitHub Actions checks real Windows installation/rendering, update from 0.6.8 and rollback. No paid model calls were used in validation. ZIP includes no user data, keys or logs.
+The 0.6.9 whole-script visual preparation, continuity bible and separate image review remain. Changing a provider preserves existing media/audio. New media generation and text work are separately billed by the chosen service. Validation uses mocks, not paid live generations.
+
+Validation: 129 server tests, lint, TypeScript/Vite, browser flows for separate providers, Elysium images, direct Google images, Sonnet editing and direct Gemini translation. Native Windows CI checks install/MP4 rendering, update from 0.6.9 and rollback. See app/docs/USER_GUIDE.md for current configuration and limitations.
+
+After tasks finish, run Apply Update.bat in your installed app and select this ZIP. Fresh install: extract and run Install Video AI Auto.bat. ZIP includes no user data, keys or logs.
