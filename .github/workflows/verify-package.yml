@@ -1,7 +1,7 @@
 name: Verify Video Flow Windows package
 on:
   push:
-    branches: ['downloads/video-flow-0.6.12']
+    branches: ['downloads/video-flow-0.6.13']
 permissions:
   contents: read
 jobs:
@@ -15,11 +15,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $Root = Join-Path $env:RUNNER_TEMP ('Video Flow ' + [char]0x442 + [char]0x435 + [char]0x441 + [char]0x442)
-          Expand-Archive -LiteralPath 'VideoFlow-0.6.12-Windows-x64.zip' -DestinationPath $Root
+          Expand-Archive -LiteralPath 'VideoFlow-0.6.13-Windows-x64.zip' -DestinationPath $Root
           $App = Join-Path $Root 'app'
           $Tokens = $null; $ParseErrors = $null
           $Ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $App 'windows\Manage.ps1'),[ref]$Tokens,[ref]$ParseErrors)
           if ($ParseErrors.Count) { throw ($ParseErrors | Out-String) }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $App 'windows\Proxy.Tests.ps1') -App $App
+          if ($LASTEXITCODE -ne 0) { throw 'Proxy regression failed' }
           $InstallFunction = $Ast.Find({param($Node) $Node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $Node.Name -eq 'Install-App'},$true)
           Invoke-Expression $InstallFunction.Body.EndBlock.Statements[-1].Extent.Text
           $NativeScript = Join-Path $App 'windows\LumeanRequest.ps1'
@@ -77,7 +79,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PackageRoot = Join-Path $env:RUNNER_TEMP ('Video Flow ' + [char]0x442 + [char]0x435 + [char]0x441 + [char]0x442)
-          Expand-Archive -LiteralPath 'VideoFlow-0.6.12-Windows-x64.zip' -DestinationPath $PackageRoot
+          Expand-Archive -LiteralPath 'VideoFlow-0.6.13-Windows-x64.zip' -DestinationPath $PackageRoot
           $Script = Join-Path $PackageRoot 'app\windows\Manage.ps1'
           $Tokens = $null; $ParseErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($Script,[ref]$Tokens,[ref]$ParseErrors) | Out-Null
@@ -94,7 +96,7 @@ jobs:
           if (!$DecodedCommand.Contains($PackageRoot) -or $ShortcutValues[2] -ne $PackageRoot) { throw 'Unicode shortcut not created correctly' }
           try {
             $HealthReply = Invoke-RestMethod 'http://127.0.0.1:8787/api/health'
-            if (!$HealthReply.frontend.ready -or $HealthReply.version -ne '0.6.12') { throw 'Wrong frontend' }
+            if (!$HealthReply.frontend.ready -or $HealthReply.version -ne '0.6.13') { throw 'Wrong frontend' }
             if (!$HealthReply.network.systemCA) { throw 'Windows certificate trust was not enabled in the backend process' }
             $PackagePage = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:8787/'
             if ($PackagePage.StatusCode -ne 200 -or $PackagePage.Content -notmatch '<div id="root"') { throw 'No homepage' }
@@ -151,10 +153,10 @@ jobs:
           $env:FFMPEG_BIN = Join-Path $FfmpegFixture 'ffmpeg.exe'
           & $env:FFMPEG_BIN -version
           if ($LASTEXITCODE -ne 0) { throw 'Verified FFmpeg fixture is not executable' }
-          $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.12-Windows-x64.zip'
+          $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.13-Windows-x64.zip'
           $BaselineArchive = Join-Path $env:RUNNER_TEMP 'baseline.zip'
-          Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/45fdd4377f80d91a27e26c0f0e4d37c4143e711d/VideoFlow-0.6.11-Windows-x64.zip' -OutFile $BaselineArchive
-          if ((Get-FileHash $BaselineArchive -Algorithm SHA256).Hash.ToLower() -ne '566c03f27e6c05da71157f11b9886aa068dbc2cdd7a40e6847d3d2fcb36cc4fc') { throw 'Baseline checksum mismatch' }
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/13ed74af921fcf01a2e51e2c526eaa695292d27a/VideoFlow-0.6.12-Windows-x64.zip' -OutFile $BaselineArchive
+          if ((Get-FileHash $BaselineArchive -Algorithm SHA256).Hash.ToLower() -ne '4acb56ce0b66ad2ca8111a8dee579e93e62cb618a74c4052be88b7adecdf1c88') { throw 'Baseline checksum mismatch' }
           $PackageRoot = Join-Path $env:RUNNER_TEMP 'Video Flow upgrade'
           Expand-Archive -LiteralPath $BaselineArchive -DestinationPath $PackageRoot
           $Script = Join-Path $PackageRoot 'app\windows\Manage.ps1'
@@ -163,7 +165,7 @@ jobs:
           function State { Invoke-RestMethod 'http://127.0.0.1:8787/api/state' }
           function Assert-Preserved {
             $HealthReply = Invoke-RestMethod 'http://127.0.0.1:8787/api/health'
-            if ($HealthReply.version -ne '0.6.12' -or !$HealthReply.frontend.ready) { throw 'Not running candidate' }
+            if ($HealthReply.version -ne '0.6.13' -or !$HealthReply.frontend.ready) { throw 'Not running candidate' }
             $ProjectReply = Invoke-RestMethod ('http://127.0.0.1:8787/api/projects/' + $ProjectId)
             if ($ProjectReply.title -ne 'Audit preserved project') { throw 'Project lost' }
             if ((Get-FileHash $ConfigFile -Algorithm SHA256).Hash -ne $ConfigHash) { throw 'Config changed' }
@@ -178,8 +180,15 @@ jobs:
             & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Script -Action Stop -NoBrowser
             if ($LASTEXITCODE -ne 0) { throw 'Stopping baseline failed' }
             Set-Content -LiteralPath (Join-Path $PackageRoot 'install.failed') -Value 'Remotion browser installation failed: ECONNRESET'
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Script -Action Update -Archive $CandidateArchive -NoBrowser
-            if ($LASTEXITCODE -ne 0) { throw 'Upgrade failed' }
+            $env:VIDEO_FLOW_UPDATE_ROOT = $PackageRoot
+            $env:VIDEO_FLOW_UPDATE_ARCHIVE = $CandidateArchive
+            $env:HTTP_PROXY = 'http://127.0.0.1:10809'
+            $env:HTTPS_PROXY = 'http://127.0.0.1:10809'
+            $env:VIDEO_FLOW_WINDOWS_PROXY_IMPORTED = '1'
+            & (Join-Path $env:GITHUB_WORKSPACE 'Repair Update.bat')
+            if ($LASTEXITCODE -ne 0) { throw 'Repair upgrade failed' }
+            Remove-Item Env:VIDEO_FLOW_UPDATE_ROOT,Env:VIDEO_FLOW_UPDATE_ARCHIVE,Env:HTTP_PROXY,Env:HTTPS_PROXY,Env:VIDEO_FLOW_WINDOWS_PROXY_IMPORTED
+
             Assert-Preserved
             $BrowserReceipt = Get-Content -Raw (Join-Path $PackageRoot 'config\browser.json') | ConvertFrom-Json
             if (!(Test-Path -LiteralPath $BrowserReceipt.path)) { throw 'Upgrade lost browser' }
