@@ -116,6 +116,10 @@ jobs:
             if ($BrowserExe -ne $EdgeExe) { throw 'Installer did not verify system Edge' }
             Remove-Item Env:REMOTION_BROWSER_EXECUTABLE
             $env:VIDEO_FLOW_CONFIG_DIR = Join-Path $PackageRoot 'config'
+            # Standalone acceptance commands run outside the installer child.
+            # Configure the same bundled media environment used by the launcher.
+            . (Join-Path $PackageRoot 'app\windows\MediaRuntime.ps1')
+            Install-MediaRuntime -PackageRoot $PackageRoot -RuntimeRoot (Join-Path $PackageRoot 'runtime') -Required
             Push-Location (Join-Path $PackageRoot 'app')
             try {
               & $NodeExe scripts/check-ui.mjs
