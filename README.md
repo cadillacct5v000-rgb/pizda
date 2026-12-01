@@ -1,13 +1,9 @@
-# Video Flow 0.6.11 for Windows
+# Video Flow 0.6.12 for Windows
 
-Lumean API requests on Windows use a system .NET HTTPS client through Windows PowerShell, with Windows certificate validation and DefaultWebProxy/PAC. Explicit HTTP(S)_PROXY and NO_PROXY take precedence. No certificate bypass, registry write or global network-setting change is performed.
+Lumean's Windows HTTPS client reads current Windows proxy settings via GetSystemWebProxy. A proxy snapshot imported by the launcher for Node compatibility no longer overrides that native system selection. User-supplied HTTP(S)_PROXY and NO_PROXY remain authoritative. Certificates are verified; no global network settings are changed.
 
-The transport is chosen before sending. Billable POSTs are sent once, never replayed through another HTTP client after an unknown outcome. Credentials, narration and proxy data arrive over stdin, never process arguments. Raw stderr/exceptions are not surfaced. Native response size, cancellation and time limits are bounded. Completed paid job IDs remain reusable across this update.
+Unauthenticated diagnostics report DOMException timeouts as ETIMEDOUT. They issue GET requests only and do not create voice orders. Billable POSTs remain single-send, without automatic transport fallback. Credentials remain private on stdin.
 
-The Lumean card includes an unauthenticated network comparison: Windows and Node issue GET /templates?type=tts without an API key. HTTP 401 means reachable, not authenticated. This creates no voice order. A Chrome-only VPN extension is not automatically usable by a desktop HTTP client.
+Windows acceptance verifies the actual native client with an intentionally unusable launcher proxy: the system route must still reach Lumean, while an explicit unusable proxy must fail. It also checks installation, browser flows, MP4 rendering and upgrade from 0.6.11 with data retention and rollback. This does not establish connectivity on the user's own computer.
 
-Sonnet/Elysium and direct Gemini text/image/Omni video from 0.6.10 remain available. No provider/model changes or media deletion occur on update.
-
-Validation: 136 server tests, lint, TypeScript/Vite, browser UI diagnostics and existing provider flows. Native Windows acceptance parses/runs the system HTTP helper, verifies it does not echo credential input, checks unauthenticated Lumean GET, installs/renders MP4 and tests upgrade from 0.6.10 plus rollback. No paid model calls in acceptance.
-
-After current tasks finish, run Apply Update.bat in your installed app and select this ZIP. Fresh install: extract and run Install Video AI Auto.bat. ZIP includes no user data, keys or logs.
+Update: finish active tasks, run Apply Update.bat in your installed app and select this ZIP. Fresh install: extract and run Install Video AI Auto.bat. ZIP includes no user data, keys or logs.

@@ -1,7 +1,7 @@
 name: Verify Video Flow Windows package
 on:
   push:
-    branches: ['downloads/video-flow-0.6.11']
+    branches: ['downloads/video-flow-0.6.12']
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $Root = Join-Path $env:RUNNER_TEMP ('Video Flow ' + [char]0x442 + [char]0x435 + [char]0x441 + [char]0x442)
-          Expand-Archive -LiteralPath 'VideoFlow-0.6.11-Windows-x64.zip' -DestinationPath $Root
+          Expand-Archive -LiteralPath 'VideoFlow-0.6.12-Windows-x64.zip' -DestinationPath $Root
           $App = Join-Path $Root 'app'
           $Tokens = $null; $ParseErrors = $null
           $Ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $App 'windows\Manage.ps1'),[ref]$Tokens,[ref]$ParseErrors)
@@ -35,6 +35,26 @@ jobs:
           $PublicReply = $PublicOutput | ConvertFrom-Json
           if ($PublicReply.status -notin @(401,403,429)) { throw ('Native Lumean public GET did not return an authentication/rate response: ' + $PublicOutput) }
           Write-Host ('Lumean Windows HTTPS public GET: HTTP ' + $PublicReply.status + '; no key and no generation')
+          $NativeRuntime = Join-Path $Root 'native-runtime'
+          Expand-Archive -LiteralPath (Join-Path $Root 'assets\node-v24.22.2-win-x64.zip') -DestinationPath $NativeRuntime
+          $NativeNode = (Get-ChildItem $NativeRuntime -Recurse -Filter node.exe | Select-Object -First 1).FullName
+          $NetworkProof = @'
+          import assert from 'node:assert/strict';
+          import {windowsHttp} from './server/windows-http.mjs';
+          const url='https://api.lumean.app/api/public/templates?type=tts';
+          const environment={SystemRoot:process.env.SystemRoot,HTTPS_PROXY:'http://127.0.0.1:1',VIDEO_FLOW_WINDOWS_PROXY_IMPORTED:'1'};
+          const response=await windowsHttp(url,{timeout:15000,signal:AbortSignal.timeout(20000)},{environment});
+          assert.ok([401,403,429].includes(response.status));
+          console.log('Windows live system route ignores stale launcher proxy: HTTP '+response.status);
+          delete environment.VIDEO_FLOW_WINDOWS_PROXY_IMPORTED;
+          await assert.rejects(windowsHttp(url,{timeout:5000,signal:AbortSignal.timeout(6000)},{environment}));
+          console.log('Explicit proxy remains authoritative; no fallback or billable POST');
+          '@
+          Push-Location $App
+          try {
+            & $NativeNode --input-type=module --eval $NetworkProof
+            if ($LASTEXITCODE -ne 0) { throw 'Live Windows proxy regression failed' }
+          } finally { Pop-Location }
           $ShortcutFile = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Video Flow.lnk'
           $ShortcutValues = [VideoFlow.NativeShortcut]::Read($ShortcutFile)
           $DecodedCommand = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String(($ShortcutValues[1] -split ' ')[-1]))
@@ -57,7 +77,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PackageRoot = Join-Path $env:RUNNER_TEMP ('Video Flow ' + [char]0x442 + [char]0x435 + [char]0x441 + [char]0x442)
-          Expand-Archive -LiteralPath 'VideoFlow-0.6.11-Windows-x64.zip' -DestinationPath $PackageRoot
+          Expand-Archive -LiteralPath 'VideoFlow-0.6.12-Windows-x64.zip' -DestinationPath $PackageRoot
           $Script = Join-Path $PackageRoot 'app\windows\Manage.ps1'
           $Tokens = $null; $ParseErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($Script,[ref]$Tokens,[ref]$ParseErrors) | Out-Null
@@ -74,7 +94,7 @@ jobs:
           if (!$DecodedCommand.Contains($PackageRoot) -or $ShortcutValues[2] -ne $PackageRoot) { throw 'Unicode shortcut not created correctly' }
           try {
             $HealthReply = Invoke-RestMethod 'http://127.0.0.1:8787/api/health'
-            if (!$HealthReply.frontend.ready -or $HealthReply.version -ne '0.6.11') { throw 'Wrong frontend' }
+            if (!$HealthReply.frontend.ready -or $HealthReply.version -ne '0.6.12') { throw 'Wrong frontend' }
             if (!$HealthReply.network.systemCA) { throw 'Windows certificate trust was not enabled in the backend process' }
             $PackagePage = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:8787/'
             if ($PackagePage.StatusCode -ne 200 -or $PackagePage.Content -notmatch '<div id="root"') { throw 'No homepage' }
@@ -112,10 +132,10 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.11-Windows-x64.zip'
+          $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.12-Windows-x64.zip'
           $BaselineArchive = Join-Path $env:RUNNER_TEMP 'baseline.zip'
-          Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/690d0cf10fe0894b0a29c84cb79db19e89142a02/VideoFlow-0.6.10-Windows-x64.zip' -OutFile $BaselineArchive
-          if ((Get-FileHash $BaselineArchive -Algorithm SHA256).Hash.ToLower() -ne '7f48f192fa0849399ca5762bb29eac050aa5872a7b0e93913b1db0b312ddb0f4') { throw 'Baseline checksum mismatch' }
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/45fdd4377f80d91a27e26c0f0e4d37c4143e711d/VideoFlow-0.6.11-Windows-x64.zip' -OutFile $BaselineArchive
+          if ((Get-FileHash $BaselineArchive -Algorithm SHA256).Hash.ToLower() -ne '566c03f27e6c05da71157f11b9886aa068dbc2cdd7a40e6847d3d2fcb36cc4fc') { throw 'Baseline checksum mismatch' }
           $PackageRoot = Join-Path $env:RUNNER_TEMP 'Video Flow upgrade'
           Expand-Archive -LiteralPath $BaselineArchive -DestinationPath $PackageRoot
           $Script = Join-Path $PackageRoot 'app\windows\Manage.ps1'
@@ -124,7 +144,7 @@ jobs:
           function State { Invoke-RestMethod 'http://127.0.0.1:8787/api/state' }
           function Assert-Preserved {
             $HealthReply = Invoke-RestMethod 'http://127.0.0.1:8787/api/health'
-            if ($HealthReply.version -ne '0.6.11' -or !$HealthReply.frontend.ready) { throw 'Not running candidate' }
+            if ($HealthReply.version -ne '0.6.12' -or !$HealthReply.frontend.ready) { throw 'Not running candidate' }
             $ProjectReply = Invoke-RestMethod ('http://127.0.0.1:8787/api/projects/' + $ProjectId)
             if ($ProjectReply.title -ne 'Audit preserved project') { throw 'Project lost' }
             if ((Get-FileHash $ConfigFile -Algorithm SHA256).Hash -ne $ConfigHash) { throw 'Config changed' }
