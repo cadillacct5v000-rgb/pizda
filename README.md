@@ -1,9 +1,9 @@
-# Video Flow 0.6.13 for Windows
+# Video Flow 0.6.14 for Windows
 
-Automatically discovered Windows loopback proxies are checked before use. If the port is closed, npm/Node and Lumean use the normal VPN/network route instead of sending requests to an inactive local proxy. Explicit user proxy environment settings remain authoritative. No registry or global network changes occur.
+Fixes Unicode narration crossing the Node to Windows PowerShell stdin boundary. The private envelope is ASCII JSON with Unicode escapes, independent of the legacy console code page. PowerShell reconstructs the exact Unicode and writes UTF-8 HTTP body bytes. A native Windows test compares Cyrillic, Romanian, Spanish, Portuguese and emoji bytes using a real child PowerShell and the same request parser, with no HTTP or paid calls. It also checks the previous unescaped path for comparison.
 
-If an older Apply Update fails with ECONNREFUSED 127.0.0.1:10809, run Repair Update.bat. Select your EXISTING VideoFlow installation folder and the new 0.6.13 ZIP. It verifies the new updater scripts against the package manifest and runs the new updater directly against your installation, retaining full archive integrity checks, data/config backup and rollback. It does not invoke the old launcher's proxy import.
+Generic Windows ConnectFailure is no longer falsely labeled ECONNREFUSED: underlying socket errors distinguish refusal, timeout and unreachable networks/hosts.
 
-Windows acceptance covers closed/live local proxies, inherited snapshots, explicit proxy preservation, actual Lumean HTTP reachability, the real Repair Update batch with an inherited dead proxy, project/key retention, rollback, fresh install, browser flows and MP4 rendering. No paid API calls.
+Existing audio is retained. To replace a corrupted preview after updating, expand Scene 1 and use the explicit new paid variant for the first block only. Existing job IDs are retained and no paid POST is automatically replayed.
 
-Upgrade acceptance supplies identical official FFmpeg b6.1.1 bytes and license/readme with pinned SHA256 through FFMPEG_BIN; fresh installation uses the ordinary package installer. This avoids stale signed dependency redirects in the upgrade fixture. ZIP includes no user data, keys or logs.
+Update with Repair Update.bat: select the EXISTING app folder, then the new ZIP. Windows acceptance includes native Unicode byte roundtrip, proxy regressions, API reachability without keys, actual repair update, project/key retention, rollback, fresh installation, browser checks and MP4 rendering. Upgrade acceptance uses hash-verified official FFmpeg b6.1.1 fixture; fresh installation uses the normal dependency installer. No user media, data, keys or logs are included.
