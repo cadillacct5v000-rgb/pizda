@@ -1,9 +1,9 @@
-# Video Flow 0.6.14 for Windows
+# Video Flow 0.6.15 for Windows
 
-Fixes Unicode narration crossing the Node to Windows PowerShell stdin boundary. The private envelope is ASCII JSON with Unicode escapes, independent of the legacy console code page. PowerShell reconstructs the exact Unicode and writes UTF-8 HTTP body bytes. A native Windows test compares Cyrillic, Romanian, Spanish, Portuguese and emoji bytes using a real child PowerShell and the same request parser, with no HTTP or paid calls. It also checks the previous unescaped path for comparison.
+Adds project-specific ElevenLabs Voice ID beside the Lumean template selector. Apply Voice ID saves locally without generation. New orders use config_override.tts_settings.voice_id as documented in Lumean API section 8.0. The template supplies model and delivery settings and remains unchanged. Empty ID uses the template voice. Unsaved IDs block narration until applied. Existing audio is retained; use an explicit new paid take to replace a block. Voice ID is included in the generation cache fingerprint.
 
-Generic Windows ConnectFailure is no longer falsely labeled ECONNREFUSED: underlying socket errors distinguish refusal, timeout and unreachable networks/hosts.
+Includes the Unicode stdin fix: native Windows tests reproduced corruption with the old raw UTF-8 envelope, while ASCII JSON preserved exact narration bytes. Network ConnectFailure classification also reports the underlying socket error accurately.
 
-Existing audio is retained. To replace a corrupted preview after updating, expand Scene 1 and use the explicit new paid variant for the first block only. Existing job IDs are retained and no paid POST is automatically replayed.
+Update using Repair Update.bat: select the EXISTING app folder, then the new ZIP. After updating, enter Voice ID and apply it. To replace a corrupted preview, expand Scene 1 and create a new paid variant for the first block only.
 
-Update with Repair Update.bat: select the EXISTING app folder, then the new ZIP. Windows acceptance includes native Unicode byte roundtrip, proxy regressions, API reachability without keys, actual repair update, project/key retention, rollback, fresh installation, browser checks and MP4 rendering. Upgrade acceptance uses hash-verified official FFmpeg b6.1.1 fixture; fresh installation uses the normal dependency installer. No user media, data, keys or logs are included.
+Validation covers native Windows Unicode, proxy behavior, Voice ID order contract and cache separation, browser apply/persist/preview/clear behavior, installation, repair update, project/key retention, rollback and MP4 rendering. No paid API calls. Upgrade acceptance uses hash-verified official FFmpeg fixture; fresh install uses the normal dependency installer. Package contains no user media, keys, data or logs.
