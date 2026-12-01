@@ -37,8 +37,8 @@ try {
         if (!$ManifestEntry -or $ManifestEntry.Length -gt 1048576) { throw 'Package manifest missing or too large.' }
         $Reader = New-Object IO.StreamReader($ManifestEntry.Open())
         try { $Manifest = $Reader.ReadToEnd() | ConvertFrom-Json } finally { $Reader.Dispose() }
-        if ([version]$Manifest.version -lt [version]'0.6.13') { throw 'Select VideoFlow 0.6.13 or newer.' }
-        foreach ($Name in @('app/windows/Manage.ps1','app/windows/Proxy.ps1')) {
+        if ([version]$Manifest.version -lt [version]'0.6.16') { throw 'Select VideoFlow 0.6.16 or newer.' }
+        foreach ($Name in @('app/windows/Manage.ps1','app/windows/Proxy.ps1','app/windows/MediaRuntime.ps1')) {
             $Entry = $Zip.GetEntry($Name)
             if (!$Entry -or $Entry.Length -gt 1048576) { throw 'Updater file missing or too large.' }
             $Destination = Join-Path $Temporary ([IO.Path]::GetFileName($Name))
