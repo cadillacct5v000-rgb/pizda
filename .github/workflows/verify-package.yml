@@ -132,6 +132,25 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          # Keep the upgrade test independent of stale signed redirects in
+          # ffmpeg-static's ancillary LICENSE download. Use identical official
+          # release bytes, pinned to GitHub's published SHA256 digests.
+          $FfmpegFixture = Join-Path $env:RUNNER_TEMP 'verified-ffmpeg-b6.1.1'
+          New-Item -ItemType Directory -Force -Path $FfmpegFixture | Out-Null
+          $FfmpegAssets = @(
+            @{Name='ffmpeg-win32-x64'; File='ffmpeg.exe'; Hash='04e1307997530f9cf2fe35cba2ca7e8875ca91da02f89d6c7243df819c94ad00'},
+            @{Name='win32-x64.LICENSE'; File='ffmpeg.exe.LICENSE'; Hash='8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903'},
+            @{Name='win32-x64.README'; File='ffmpeg.exe.README'; Hash='a636a7183c58006351acbaf35303c0ed85c6e1320fd4e80de453ba6157de6311'}
+          )
+          foreach ($Asset in $FfmpegAssets) {
+            $Destination = Join-Path $FfmpegFixture $Asset.File
+            $AssetUrl = 'https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/' + $Asset.Name + '?ci=' + [Guid]::NewGuid().ToString('N')
+            Invoke-WebRequest -UseBasicParsing $AssetUrl -OutFile $Destination
+            if ((Get-FileHash $Destination -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Asset.Hash) { throw 'Official FFmpeg fixture checksum mismatch' }
+          }
+          $env:FFMPEG_BIN = Join-Path $FfmpegFixture 'ffmpeg.exe'
+          & $env:FFMPEG_BIN -version
+          if ($LASTEXITCODE -ne 0) { throw 'Verified FFmpeg fixture is not executable' }
           $CandidateArchive = Join-Path $env:GITHUB_WORKSPACE 'VideoFlow-0.6.12-Windows-x64.zip'
           $BaselineArchive = Join-Path $env:RUNNER_TEMP 'baseline.zip'
           Invoke-WebRequest -UseBasicParsing 'https://github.com/cadillacct5v000-rgb/pizda/raw/45fdd4377f80d91a27e26c0f0e4d37c4143e711d/VideoFlow-0.6.11-Windows-x64.zip' -OutFile $BaselineArchive
